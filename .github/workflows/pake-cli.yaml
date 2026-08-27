@@ -67,6 +67,10 @@ on:
         description: "Package formats (comma-separated: deb,appimage,rpm,zst)"
         required: false
         default: "deb"
+      user_agent:
+        description: "Custom User-Agent (needed for Google sign-in on Linux)"
+        required: false
+        default: ""
 
 jobs:
   build:
@@ -117,6 +121,10 @@ jobs:
 
           if [ -n "${{ inputs.icon }}" ]; then
             ARGS+=("--icon" "${{ inputs.icon }}")
+          fi
+
+          if [ -n "${{ inputs.user_agent }}" ]; then
+            ARGS+=("--user-agent" "${{ inputs.user_agent }}")
           fi
 
           if [ -n "${{ inputs.width }}" ]; then
@@ -173,6 +181,10 @@ jobs:
             $args += "--icon", "${{ inputs.icon }}"
           }
 
+          if ("${{ inputs.user_agent }}" -ne "") {
+            $args += "--user-agent", "${{ inputs.user_agent }}"
+          }
+
           if ("${{ inputs.width }}" -ne "") {
             $args += "--width", "${{ inputs.width }}"
           }
@@ -215,51 +227,57 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: ${{ inputs.name }}-macOS
-          path: ${{ inputs.name }}.dmg
+          path: |
+            *.dmg
           retention-days: 3
 
       - name: Upload DEB (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && contains(inputs.targets, 'deb')
         uses: actions/upload-artifact@v6
         with:
           name: ${{ inputs.name }}-Linux-deb
-          path: ${{ inputs.name }}.deb
+          path: |
+            *.deb
           retention-days: 3
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Upload AppImage (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && contains(inputs.targets, 'appimage')
         uses: actions/upload-artifact@v6
         with:
           name: ${{ inputs.name }}-Linux-AppImage
-          path: ${{ inputs.name }}.AppImage
+          path: |
+            *.AppImage
           retention-days: 3
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Upload RPM (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && contains(inputs.targets, 'rpm')
         uses: actions/upload-artifact@v6
         with:
           name: ${{ inputs.name }}-Linux-rpm
-          path: ${{ inputs.name }}.rpm
+          path: |
+            *.rpm
           retention-days: 3
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Upload ZST (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && contains(inputs.targets, 'zst')
         uses: actions/upload-artifact@v6
         with:
           name: ${{ inputs.name }}-Linux-zst
-          path: ${{ inputs.name }}-*.pkg.tar.zst
+          path: |
+            *.pkg.tar.zst
           retention-days: 3
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Upload MSI (Windows)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v6
         with:
           name: ${{ inputs.name }}-Windows
-          path: ${{ inputs.name }}.msi
+          path: |
+            *.msi
           retention-days: 3
 
       - name: Rust cache store

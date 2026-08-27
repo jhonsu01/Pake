@@ -689,6 +689,23 @@ fn build_window(
 
     let window = window_builder.build()?;
 
+    // WebKitGTK keeps getUserMedia behind `enable-media-stream` and denies any
+    // permission request nobody answers, so Linux needs both turned on before
+    // the site asks for the camera or microphone.
+    #[cfg(target_os = "linux")]
+    if window_config.url_type == "web" {
+        if let Some(allowed_host) = Url::parse(&window_config.url)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_owned))
+        {
+            if let Err(error) = window.with_webview(move |webview| {
+                crate::app::media::enable_media_capture(&webview, allowed_host);
+            }) {
+                eprintln!("[Pake] Failed to access the Linux webview: {error}");
+            }
+        }
+    }
+
     // WKWebView does not show an HTTP Basic login dialog and ignores Chromium's
     // certificate-error flag. Install one host-scoped delegate for both flows
     // on the process-lifetime main window, then navigate to the real target.
